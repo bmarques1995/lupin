@@ -1,0 +1,33 @@
+{
+    "folders": [
+        {
+            "path": "./"
+        }
+    ],
+    "settings": {
+        "editor.tabSize": 4,
+        "terminal.integrated.profiles.windows": {
+            "MSVC PowerShell x64": {
+            "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "args": [
+                "-NoExit",
+                "-Command",
+                "& { Import-Module 'C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\Common7\\Tools\\Microsoft.VisualStudio.DevShell.dll'; Enter-VsDevShell -VsInstallPath 'C:\\Program Files\\Microsoft Visual Studio\\18\\Community' -SkipAutomaticLocation -DevCmdArguments '-arch=x64' }"
+            ],
+            "icon": "terminal-powershell"
+            }
+        },
+        "terminal.integrated.defaultProfile.windows": "MSVC PowerShell x64"
+    },
+    "extensions": {
+        "recommendations": [
+            "llvm-vs-code-extensions.lldb-dap",
+            "llvm-vs-code-extensions.vscode-clangd",
+            "ms-vscode.cpptools",
+            "ms-vscode.cmake-tools",
+            "ms-vscode.cpptools-extension-pack",
+            "ms-vscode.cmake-tools-extension-pack",
+            "ms-vscode.cpptools-themes"
+        ]
+    }
+}
