@@ -2,6 +2,30 @@
     "dependencies": [
         {
             "name": "sdl3"
+        },
+        {
+            "name": "qtbase",
+            "features": [
+                "freetype",
+                "png",
+                "jpeg",
+                {
+                    "name": "wayland",
+                    "platform": "!windows & !osx"
+                }
+            ]
+        },
+        {
+            "name": "qtsvg"
+        },
+        {
+            "name": "glad"
+        },
+        {
+            "name": "glm"
+        },
+        {
+            "name": "glfw3"
         }
     ]
 }

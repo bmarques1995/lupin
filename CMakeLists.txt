@@ -17,6 +17,46 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
 	set(STAR_COMPILE_ECOSYS "gcc")
 endif()
 
+set(DOWNLOAD_DIR "${PROJECT_BINARY_DIR}/downloads")
+
+file(MAKE_DIRECTORY "${DOWNLOAD_DIR}")
+
+function(download_file URL FILENAME)
+    set(FILE_PATH "${DOWNLOAD_DIR}/${FILENAME}")
+
+    if(EXISTS "${FILE_PATH}")
+        message(STATUS "File: ${FILENAME} found")
+    else()
+        message(STATUS "Downloading: ${FILENAME}")
+
+        file(DOWNLOAD
+            "${URL}"
+            "${FILE_PATH}"
+            SHOW_PROGRESS
+            STATUS DOWNLOAD_STATUS
+            TLS_VERIFY ON
+        )
+
+        list(GET DOWNLOAD_STATUS 0 STATUS_CODE)
+
+        if(NOT STATUS_CODE EQUAL 0)
+            file(REMOVE "${FILE_PATH}")
+            list(GET DOWNLOAD_STATUS 1 ERROR_MESSAGE)
+
+            message(FATAL_ERROR
+                "Download of ${FILENAME} failed: ${ERROR_MESSAGE}"
+            )
+        endif()
+
+        message(STATUS "Download concluído: ${FILENAME}")
+    endif()
+endfunction()
+
+download_file(
+    "https://github.com/JoeyDeVries/LearnOpenGL/raw/refs/heads/master/resources/fonts/Antonio-Regular.ttf"
+    "Antonio-Regular.ttf"
+)
+
 macro(enable_coverage target)
     if(STAR_ENABLE_LLVM_COVERAGE AND STAR_COMPILE_ECOSYS MATCHES "llvm")
         target_compile_options(${target} PRIVATE -fprofile-instr-generate -fcoverage-mapping)
@@ -87,3 +127,5 @@ include(GNUInstallDirs)
 
 add_subdirectory(renderer)
 add_subdirectory(app)
+add_subdirectory(samples/sdl_window)
+add_subdirectory(samples/gl_freetype)
