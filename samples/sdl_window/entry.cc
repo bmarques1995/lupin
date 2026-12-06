@@ -1,6 +1,8 @@
 #include <SDL3/SDL.h>
 #include <wrl.h>
 #include <d3d11_4.h>
+#include "Shader.hh"
+#include "Shaders.hh"
 
 using Microsoft::WRL::ComPtr;
 
@@ -71,7 +73,67 @@ int main(int argc, char** argv)
 
 	CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
 
-    // Loop principal
+	Shader::CompileShader(TextShaders::FullShader, "TextShader");
+
+	Shader shader(m_Device.Get(), "TextShader.vs.cso", "TextShader.ps.cso");
+    ComPtr<ID3D11InputLayout> m_InputLayout;
+
+    D3D11_INPUT_ELEMENT_DESC* ied = new D3D11_INPUT_ELEMENT_DESC[2];
+
+    ied[0] = { "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 };
+    ied[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 8, D3D11_INPUT_PER_VERTEX_DATA, 0 };
+
+    //m_Device->CreateInputLayout(ied, 2, TextShaders::VertexShader, strlen(TextShaders::VertexShader), m_InputLayout.GetAddressOf());
+
+    shader.CreateInputLayout(m_Device.Get(), ied, 2, m_InputLayout.GetAddressOf());
+    delete[] ied;
+	
+	D3D11_RASTERIZER_DESC rasterizerDesc = {};
+	rasterizerDesc.FillMode = D3D11_FILL_SOLID;
+	rasterizerDesc.CullMode = D3D11_CULL_NONE;
+
+	D3D11_VIEWPORT viewport = {};
+	viewport.MinDepth = 0.0f;
+    viewport.MaxDepth = 1.0f;
+	viewport.TopLeftX = 0;
+	viewport.TopLeftY = 0;
+	viewport.Width = (FLOAT)800;
+	viewport.Height = (FLOAT)600;
+
+    ComPtr<ID3D11RasterizerState> m_RasterizerState;
+    m_Device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
+
+    /*
+    glGenBuffers(1, &VBO);
+    glBindVertexArray(VAO);
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
+    */
+
+	ComPtr<ID3D11Buffer> m_VertexBuffer;
+    D3D11_BUFFER_DESC bd = {};
+	bd.Usage = D3D11_USAGE_DYNAMIC;
+	bd.ByteWidth = sizeof(float) * 6 * 4;
+	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+
+	float vertices[6*4] = {
+		 0.0f, 1.0f, 0.0f, 0.0f,
+		 0.0f, 0.0f, 0.0f, 1.0f,
+		 1.0f, 0.0f, 1.0f, 1.0f,
+
+		 1.0f, 1.0f, 1.0f, 0.0f,
+		 0.0f, 1.0f, 0.0f, 0.0f,
+		 1.0f, 0.0f, 1.0f, 1.0f
+	};
+
+	D3D11_SUBRESOURCE_DATA initData = {};
+	initData.pSysMem = vertices;
+	initData.SysMemPitch = 0;
+	initData.SysMemSlicePitch = 0;
+
+	m_Device->CreateBuffer(&bd, &initData, m_VertexBuffer.GetAddressOf());
+
     while (running) {
         while (SDL_PollEvent(&event)) {
 
@@ -81,6 +143,8 @@ int main(int argc, char** argv)
 				DestroyRTV(&m_RenderTargetView);
                 m_SwapChain->ResizeBuffers(0, event.window.data1, event.window.data2, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
 				CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
+				viewport.Width = (FLOAT)event.window.data1;
+				viewport.Height = (FLOAT)event.window.data2;
                 break;
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 /* fallthrough */
@@ -102,6 +166,13 @@ int main(int argc, char** argv)
         const float clear_color_with_alpha[4] = { 0.2f, 0.3f, 0.3f, 1.0f };
         m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), clear_color_with_alpha);
         m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), nullptr);
+        m_DeviceContext->RSSetState(m_RasterizerState.Get());
+		shader.Bind(m_DeviceContext.Get());
+		m_DeviceContext->IASetInputLayout(m_InputLayout.Get());
+		m_DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		m_DeviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), new UINT[1]{ sizeof(float) * 4 }, new UINT[1]{ 0 });
+        m_DeviceContext->RSSetViewports(1, &viewport);
+		m_DeviceContext->Draw(6, 0);
 		m_SwapChain->Present(1, 0); // V-Sync
     }
 
