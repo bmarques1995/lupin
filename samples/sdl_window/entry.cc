@@ -103,12 +103,17 @@ int main(int argc, char** argv)
     ComPtr<ID3D11RasterizerState> m_RasterizerState;
     m_Device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
 
-    /*
-    glGenBuffers(1, &VBO);
-    glBindVertexArray(VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(float) * 6 * 4, NULL, GL_DYNAMIC_DRAW);
-    */
+    ComPtr<ID3D11BlendState> m_BlendState;
+    D3D11_BLEND_DESC blendDesc = {};
+    blendDesc.RenderTarget[0].BlendEnable = TRUE;
+    blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+    blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+    blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+    blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+    blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
+    blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+    blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+    m_Device->CreateBlendState(&blendDesc, m_BlendState.GetAddressOf());
 
 	ComPtr<ID3D11Buffer> m_VertexBuffer;
     D3D11_BUFFER_DESC bd = {};
@@ -167,11 +172,12 @@ int main(int argc, char** argv)
         m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), clear_color_with_alpha);
         m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), nullptr);
         m_DeviceContext->RSSetState(m_RasterizerState.Get());
-		shader.Bind(m_DeviceContext.Get());
+        m_DeviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
+        m_DeviceContext->RSSetViewports(1, &viewport);
+        shader.Bind(m_DeviceContext.Get());
 		m_DeviceContext->IASetInputLayout(m_InputLayout.Get());
 		m_DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		m_DeviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), new UINT[1]{ sizeof(float) * 4 }, new UINT[1]{ 0 });
-        m_DeviceContext->RSSetViewports(1, &viewport);
 		m_DeviceContext->Draw(6, 0);
 		m_SwapChain->Present(1, 0); // V-Sync
     }
