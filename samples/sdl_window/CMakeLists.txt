@@ -4,8 +4,10 @@ set(REPL_SOURCES entry.cc Shader.cc Shader.hh Shaders.hh)
 add_executable(${TARGET_NAME} ${REPL_SOURCES})
 
 find_package(SDL3 CONFIG REQUIRED)
+find_package(glm CONFIG REQUIRED)
+find_package(Freetype REQUIRED)
 
-target_link_libraries(${TARGET_NAME} PRIVATE SDL3::SDL3 d3d11 dxgi d3dcompiler)
+target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 d3d11 dxgi d3dcompiler glm::glm-header-only)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(STAR_COMPILE_ECOSYS MATCHES "llvm")

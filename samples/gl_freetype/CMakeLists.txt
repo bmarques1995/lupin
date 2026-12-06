@@ -9,7 +9,7 @@ find_package(glm CONFIG REQUIRED)
 find_package(glad CONFIG REQUIRED)
 find_package(Freetype REQUIRED)
 
-target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype glfw SDL3::SDL3 glm::glm-header-only glad::glad)
+target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 glm::glm-header-only glad::glad)
 
 
 
