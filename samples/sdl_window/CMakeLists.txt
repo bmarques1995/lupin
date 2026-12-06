@@ -5,7 +5,7 @@ add_executable(${TARGET_NAME} ${REPL_SOURCES})
 
 find_package(SDL3 CONFIG REQUIRED)
 
-target_link_libraries(${TARGET_NAME} PRIVATE SDL3::SDL3)
+target_link_libraries(${TARGET_NAME} PRIVATE SDL3::SDL3 d3d11 dxgi)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(STAR_COMPILE_ECOSYS MATCHES "llvm")

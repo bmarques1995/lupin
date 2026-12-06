@@ -1,9 +1,16 @@
 #include <SDL3/SDL.h>
+#include <wrl.h>
+#include <d3d11_4.h>
+
+using Microsoft::WRL::ComPtr;
+
+void CreateRTV(ID3D11Device* device, IDXGISwapChain* swapChain, ID3D11RenderTargetView** renderTargetView);
+void DestroyRTV(ComPtr<ID3D11RenderTargetView>* renderTargetView);
 
 int main(int argc, char** argv)
 {
     // Inicializa a SDL
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) {
         SDL_Log("Erro ao inicializar SDL: %s", SDL_GetError());
         return 1;
     }
@@ -25,21 +32,97 @@ int main(int argc, char** argv)
     bool running = true;
     SDL_Event event;
 
+    SDL_PropertiesID props = SDL_GetWindowProperties(window);
+    HWND hwnd = (HWND)SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+
+    ComPtr<ID3D11Device> m_Device;
+    ComPtr<ID3D11DeviceContext> m_DeviceContext;
+    ComPtr<IDXGISwapChain> m_SwapChain;
+    ComPtr<ID3D11RenderTargetView> m_RenderTargetView;
+
+
+    // Setup swap chain
+    // This is a basic setup. Optimally could use e.g. DXGI_SWAP_EFFECT_FLIP_DISCARD and handle fullscreen mode differently. See #8979 for suggestions.
+    DXGI_SWAP_CHAIN_DESC sd;
+    ZeroMemory(&sd, sizeof(sd));
+    sd.BufferCount = 2;
+    sd.BufferDesc.Width = 0;
+    sd.BufferDesc.Height = 0;
+    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.BufferDesc.RefreshRate.Numerator = 60;
+    sd.BufferDesc.RefreshRate.Denominator = 1;
+    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
+    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.OutputWindow = hwnd;
+    sd.SampleDesc.Count = 1;
+    sd.SampleDesc.Quality = 0;
+    sd.Windowed = TRUE;
+    sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+
+    UINT createDeviceFlags = 0;
+    createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
+    D3D_FEATURE_LEVEL featureLevel;
+    const D3D_FEATURE_LEVEL featureLevelArray[3] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0, };
+    HRESULT res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, m_SwapChain.GetAddressOf(), m_Device.GetAddressOf(), &featureLevel, m_DeviceContext.GetAddressOf());
+    if (res == DXGI_ERROR_UNSUPPORTED) // Try high-performance WARP software driver if hardware is not available.
+        res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevelArray, 2, D3D11_SDK_VERSION, &sd, m_SwapChain.GetAddressOf(), m_Device.GetAddressOf(), &featureLevel, m_DeviceContext.GetAddressOf());
+    if (res != S_OK)
+        return 0x41;
+
+	CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
+
     // Loop principal
     while (running) {
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_EVENT_QUIT) {
+
+            switch (event.type)
+            {
+            case SDL_EVENT_WINDOW_RESIZED:
+				DestroyRTV(&m_RenderTargetView);
+                m_SwapChain->ResizeBuffers(0, event.window.data1, event.window.data2, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+				CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
+                break;
+            case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+                /* fallthrough */
+            case SDL_EVENT_QUIT:
                 running = false;
+                break;
+            case SDL_EVENT_KEY_DOWN:
+                if (event.key.key == SDLK_ESCAPE)
+                {
+                    running = false;
+                }
+                break;
+            default:
+                break;
             }
         }
 
         // Aqui você pode adicionar sua lógica de renderização
+        const float clear_color_with_alpha[4] = { 0.2f, 0.3f, 0.3f, 1.0f };
+        m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), clear_color_with_alpha);
+        m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), nullptr);
+		m_SwapChain->Present(1, 0); // V-Sync
     }
 
     // Libera os recursos
     SDL_DestroyWindow(window);
     SDL_Quit();
 
-    return 0;
 	return 0;
+}
+
+void CreateRTV(ID3D11Device* device, IDXGISwapChain* swapChain, ID3D11RenderTargetView** renderTargetView)
+{
+    ID3D11Texture2D* pBackBuffer;
+    swapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
+    HRESULT res = device->CreateRenderTargetView(pBackBuffer, nullptr, renderTargetView);
+    pBackBuffer->Release();
+}
+
+void DestroyRTV(ComPtr<ID3D11RenderTargetView>* renderTargetView)
+{
+	if(!renderTargetView || !(*renderTargetView))
+		return;
+    (*renderTargetView)->Release();
 }
