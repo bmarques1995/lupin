@@ -2,7 +2,7 @@ set(TARGET_NAME lupin_repl)
 set(REPL_SOURCES entry.cc)
 
 add_executable(${TARGET_NAME} ${REPL_SOURCES})
-target_link_libraries(${TARGET_NAME} PRIVATE lupin)
+target_link_libraries(${TARGET_NAME} PRIVATE lupin_renderer)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(STAR_COMPILE_ECOSYS MATCHES "llvm")

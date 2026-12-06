@@ -5,16 +5,59 @@
         },
         {
             "name": "qtbase",
+            "default-features": false,
             "features": [
+                "appstore-compliant",
+                "async-io",
+                "brotli",
+                "concurrent",
+                "dnslookup",
+                "doubleconversion",
                 "freetype",
-                "png",
+                "gui",
+                "harfbuzz",
+                "icu",
                 "jpeg",
+                "network",
+                "opengl",
+                "openssl",
+                "pcre2",
+                "png",
+                "sql",
+                "sql-sqlite",
+                "thread",
+                "widgets",
+                "zstd",
+                {
+                    "name": "dbus",
+                    "platform": "!windows & !android"
+                },
+                {
+                    "name": "egl",
+                    "platform": "!windows & !osx"
+                },
+                {
+                    "name": "fontconfig",
+                    "platform": "!windows & !osx"
+                },
+                {
+                    "name": "sessionmanager",
+                    "platform": "!windows"
+                },
+                {
+                    "name": "testlib",
+                    "platform": "linux | windows"
+                },
                 {
                     "name": "wayland",
                     "platform": "!windows & !osx"
+                },
+                {
+                    "name": "xkb",
+                    "platform": "!windows & !osx"
                 }
             ]
-        },
+            },
         {
             "name": "qtsvg"
         },
