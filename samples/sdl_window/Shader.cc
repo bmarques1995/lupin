@@ -3,7 +3,7 @@
 #include <fstream>
 #include <sstream>
 
-Shader::Shader(ID3D11Device* device, std::string vertex_file, std::string pixel_file, std::string geometry_file)
+Lupin::Shader::Shader(ID3D11Device* device, std::string vertex_file, std::string pixel_file, std::string geometry_file)
 {
 	std::wstring vertex_file_wstr(vertex_file.begin(), vertex_file.end());
 	std::wstring pixel_file_wstr(pixel_file.begin(), pixel_file.end());
@@ -26,7 +26,7 @@ Shader::Shader(ID3D11Device* device, std::string vertex_file, std::string pixel_
 	}
 }
 
-void Shader::CompileShader(const char* shaderCode, const char* filePrefix)
+void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix)
 {
 	// Compile the shader code
 	ID3DBlob* vertexShaderBlob = nullptr;
@@ -63,7 +63,7 @@ void Shader::CompileShader(const char* shaderCode, const char* filePrefix)
 	pixelShaderFile.close();
 }
 
-void Shader::CreateInputLayout(ID3D11Device* device, D3D11_INPUT_ELEMENT_DESC* ied, UINT numElements, ID3D11InputLayout** inputLayout)
+void Lupin::Shader::CreateInputLayout(ID3D11Device* device, D3D11_INPUT_ELEMENT_DESC* ied, UINT numElements, ID3D11InputLayout** inputLayout)
 {
 	HRESULT hr = device->CreateInputLayout(ied, numElements, m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), inputLayout);
 	if(FAILED(hr))
@@ -74,16 +74,16 @@ void Shader::CreateInputLayout(ID3D11Device* device, D3D11_INPUT_ELEMENT_DESC* i
 	}
 }
 
-void Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot)
+void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot)
 {}
 
-void Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView * shaderResourceView, UINT slot)
+void Lupin::Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView * shaderResourceView, UINT slot)
 {}
 
-void Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState * samplerState, UINT slot)
+void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState * samplerState, UINT slot)
 {}
 
-void Shader::Bind(ID3D11DeviceContext* deviceContext)
+void Lupin::Shader::Bind(ID3D11DeviceContext* deviceContext)
 {
 	deviceContext->VSSetShader(m_VertexShader.Get(), nullptr, 0);
 	deviceContext->PSSetShader(m_PixelShader.Get(), nullptr, 0);

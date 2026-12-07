@@ -1,13 +1,18 @@
 set(TARGET_NAME lupin_sdl_sample)
-set(REPL_SOURCES entry.cc Shader.cc Shader.hh Shaders.hh)
+file(GLOB_RECURSE REPL_SOURCES CONFIGURE_DEPENDS "*.cc" "*.hh")
 
 add_executable(${TARGET_NAME} ${REPL_SOURCES})
 
 find_package(SDL3 CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
-find_package(Freetype REQUIRED)
+find_package(Freetype CONFIG REQUIRED)
+find_package(PNG CONFIG REQUIRED)
+find_package(Eigen3 CONFIG REQUIRED)
 
-target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 d3d11 dxgi d3dcompiler glm::glm-header-only)
+target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 d3d11 dxgi d3dcompiler glm::glm-header-only PNG::PNG Eigen3::Eigen)
+target_compile_definitions(${TARGET_NAME} PUBLIC $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>
+                                                 $<$<PLATFORM_ID:Windows>:LUPIN_WIN32>
+                                                 $<$<PLATFORM_ID:Windows>:NO_MINMAX>)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(STAR_COMPILE_ECOSYS MATCHES "llvm")
