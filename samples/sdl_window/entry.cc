@@ -4,6 +4,7 @@
 #include "Shader.hh"
 #include "Shaders.hh"
 #include "Window.hh"
+#include "GraphicsContext.hh"
 #include <png.h>
 #include <map>
 #include <glm/glm.hpp>
@@ -36,45 +37,12 @@ int main(int argc, char** argv)
 
     HWND hwnd = lupinWindow.GetWin32Handle();
 
-    ComPtr<ID3D11Device> m_Device;
-    ComPtr<ID3D11DeviceContext> m_DeviceContext;
-    ComPtr<IDXGISwapChain> m_SwapChain;
-    ComPtr<ID3D11RenderTargetView> m_RenderTargetView;
-
-
-    // Setup swap chain
-    // This is a basic setup. Optimally could use e.g. DXGI_SWAP_EFFECT_FLIP_DISCARD and handle fullscreen mode differently. See #8979 for suggestions.
-    DXGI_SWAP_CHAIN_DESC sd;
-    ZeroMemory(&sd, sizeof(sd));
-    sd.BufferCount = 2;
-    sd.BufferDesc.Width = 0;
-    sd.BufferDesc.Height = 0;
-    sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    sd.BufferDesc.RefreshRate.Numerator = 60;
-    sd.BufferDesc.RefreshRate.Denominator = 1;
-    sd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
-    sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    sd.OutputWindow = hwnd;
-    sd.SampleDesc.Count = 1;
-    sd.SampleDesc.Quality = 0;
-    sd.Windowed = TRUE;
-    sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-
-    UINT createDeviceFlags = 0;
-    createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
-    D3D_FEATURE_LEVEL featureLevel;
-    const D3D_FEATURE_LEVEL featureLevelArray[3] = { D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0, };
-    HRESULT res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevelArray, 3, D3D11_SDK_VERSION, &sd, m_SwapChain.GetAddressOf(), m_Device.GetAddressOf(), &featureLevel, m_DeviceContext.GetAddressOf());
-    if (res == DXGI_ERROR_UNSUPPORTED) // Try high-performance WARP software driver if hardware is not available.
-        res = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevelArray, 3, D3D11_SDK_VERSION, &sd, m_SwapChain.GetAddressOf(), m_Device.GetAddressOf(), &featureLevel, m_DeviceContext.GetAddressOf());
-    if (res != S_OK)
-        return 0x41;
-
-	CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
+	Lupin::GraphicsContext graphicsContext(hwnd, lupinWindow.GetWidth(), lupinWindow.GetHeight());
+	auto device = graphicsContext.GetDevice();
 
 	Lupin::Shader::CompileShader(TextShaders::FullShader, "TextShader");
 
-    Lupin::Shader shader(m_Device.Get(), "TextShader.vs.cso", "TextShader.ps.cso");
+    Lupin::Shader shader(device, "TextShader.vs.cso", "TextShader.ps.cso");
     ComPtr<ID3D11InputLayout> m_InputLayout;
 
     D3D11_INPUT_ELEMENT_DESC* ied = new D3D11_INPUT_ELEMENT_DESC[2];
@@ -84,7 +52,7 @@ int main(int argc, char** argv)
 
     //m_Device->CreateInputLayout(ied, 2, TextShaders::VertexShader, strlen(TextShaders::VertexShader), m_InputLayout.GetAddressOf());
 
-    shader.CreateInputLayout(m_Device.Get(), ied, 2, m_InputLayout.GetAddressOf());
+    shader.CreateInputLayout(device, ied, 2, m_InputLayout.GetAddressOf());
     delete[] ied;
 	
     constexpr unsigned int ATLAS_COLS = 16;
@@ -192,16 +160,8 @@ int main(int argc, char** argv)
 	rasterizerDesc.FillMode = D3D11_FILL_SOLID;
 	rasterizerDesc.CullMode = D3D11_CULL_NONE;
 
-	D3D11_VIEWPORT viewport = {};
-	viewport.MinDepth = 0.0f;
-    viewport.MaxDepth = 1.0f;
-	viewport.TopLeftX = 0;
-	viewport.TopLeftY = 0;
-	viewport.Width = (FLOAT)lupinWindow.GetWidth();
-	viewport.Height = (FLOAT)lupinWindow.GetHeight();
-
     ComPtr<ID3D11RasterizerState> m_RasterizerState;
-    m_Device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
+    device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
 
     ComPtr<ID3D11BlendState> m_BlendState;
     D3D11_BLEND_DESC blendDesc = {};
@@ -213,7 +173,7 @@ int main(int argc, char** argv)
     blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
     blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
     blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-    m_Device->CreateBlendState(&blendDesc, m_BlendState.GetAddressOf());
+    device->CreateBlendState(&blendDesc, m_BlendState.GetAddressOf());
 
 	ComPtr<ID3D11Buffer> m_VertexBuffer;
     D3D11_BUFFER_DESC bd = {};
@@ -237,35 +197,32 @@ int main(int argc, char** argv)
 	initData.SysMemPitch = 0;
 	initData.SysMemSlicePitch = 0;
 
-	m_Device->CreateBuffer(&bd, &initData, m_VertexBuffer.GetAddressOf());
+	device->CreateBuffer(&bd, &initData, m_VertexBuffer.GetAddressOf());
+    graphicsContext.SetClearColor(0.2f, 0.3f, 0.3f, 1.0f);
 
-    while (lupinWindow.IsRunning()) {
+    while (lupinWindow.IsRunning())
+    {
         lupinWindow.Update();
         if(lupinWindow.WasResized())
         {
             lupinWindow.ConsumeResized();
-            DestroyRTV(&m_RenderTargetView);
-            m_SwapChain->ResizeBuffers(0, lupinWindow.GetWidth(), lupinWindow.GetHeight(), DXGI_FORMAT_R8G8B8A8_UNORM, 0);
-            CreateRTV(m_Device.Get(), m_SwapChain.Get(), m_RenderTargetView.GetAddressOf());
-            viewport.Width = (FLOAT)lupinWindow.GetWidth();
-            viewport.Height = (FLOAT)lupinWindow.GetHeight();
+			graphicsContext.Resize(lupinWindow.GetWidth(), lupinWindow.GetHeight());
         }
-
-        // Aqui você pode adicionar sua lógica de renderização
-        const float clear_color_with_alpha[4] = { 0.2f, 0.3f, 0.3f, 1.0f };
-        m_DeviceContext->ClearRenderTargetView(m_RenderTargetView.Get(), clear_color_with_alpha);
-        m_DeviceContext->OMSetRenderTargets(1, m_RenderTargetView.GetAddressOf(), nullptr);
-        m_DeviceContext->RSSetState(m_RasterizerState.Get());
-        m_DeviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
-        m_DeviceContext->RSSetViewports(1, &viewport);
-        shader.Bind(m_DeviceContext.Get());
-		m_DeviceContext->IASetInputLayout(m_InputLayout.Get());
-		m_DeviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-		m_DeviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), new UINT[1]{ sizeof(float) * 4 }, new UINT[1]{ 0 });
-		m_DeviceContext->Draw(6, 0);
-		m_SwapChain->Present(1, 0); // V-Sync
+        
+        graphicsContext.ReceiveCommands();
+		auto deviceContext = graphicsContext.GetDeviceContext();
+        deviceContext->RSSetState(m_RasterizerState.Get());
+        deviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
+        shader.Bind(deviceContext);
+		deviceContext->IASetInputLayout(m_InputLayout.Get());
+		deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		UINT stride = sizeof(float) * 4;
+		UINT offset = 0;
+		deviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), &stride, &offset);
+		deviceContext->Draw(6, 0);
+        graphicsContext.DispatchCommands();
+        graphicsContext.Present();
     }
-
 	return 0;
 }
 

@@ -15,11 +15,11 @@ struct PSInput
     float2 texcoord : TEXCOORD;
 };
 
-/*
-ConstantBuffer<cbuffer> : register(b0)
+
+cbuffer mvp : register(b0)
 {
     float4x4 projection;
-};*/
+};
 Texture2D ShaderTexture : register(t0);
 SamplerState SampleType : register(s0);
 
