@@ -42,18 +42,13 @@ int main(int argc, char** argv)
 
 	Lupin::Shader::CompileShader(TextShaders::FullShader, "TextShader");
 
-    Lupin::Shader shader(device, "TextShader.vs.cso", "TextShader.ps.cso");
+    Lupin::Shader shader(device, 
+        {
+            { "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 8, D3D11_INPUT_PER_VERTEX_DATA, 0 }
+        }
+        ,"TextShader.vs.cso", "TextShader.ps.cso");
     ComPtr<ID3D11InputLayout> m_InputLayout;
-
-    D3D11_INPUT_ELEMENT_DESC* ied = new D3D11_INPUT_ELEMENT_DESC[2];
-
-    ied[0] = { "POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 };
-    ied[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 8, D3D11_INPUT_PER_VERTEX_DATA, 0 };
-
-    //m_Device->CreateInputLayout(ied, 2, TextShaders::VertexShader, strlen(TextShaders::VertexShader), m_InputLayout.GetAddressOf());
-
-    shader.CreateInputLayout(device, ied, 2, m_InputLayout.GetAddressOf());
-    delete[] ied;
 	
     constexpr unsigned int ATLAS_COLS = 16;
     constexpr unsigned int ATLAS_ROWS = 8;
@@ -156,25 +151,6 @@ int main(int argc, char** argv)
         ATLAS_HEIGHT
     );
 
-	D3D11_RASTERIZER_DESC rasterizerDesc = {};
-	rasterizerDesc.FillMode = D3D11_FILL_SOLID;
-	rasterizerDesc.CullMode = D3D11_CULL_NONE;
-
-    ComPtr<ID3D11RasterizerState> m_RasterizerState;
-    device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
-
-    ComPtr<ID3D11BlendState> m_BlendState;
-    D3D11_BLEND_DESC blendDesc = {};
-    blendDesc.RenderTarget[0].BlendEnable = TRUE;
-    blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-    blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
-    blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-    blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-    blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
-    blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
-    blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-    device->CreateBlendState(&blendDesc, m_BlendState.GetAddressOf());
-
 	ComPtr<ID3D11Buffer> m_VertexBuffer;
     D3D11_BUFFER_DESC bd = {};
 	bd.Usage = D3D11_USAGE_DYNAMIC;
@@ -211,11 +187,7 @@ int main(int argc, char** argv)
         
         graphicsContext.ReceiveCommands();
 		auto deviceContext = graphicsContext.GetDeviceContext();
-        deviceContext->RSSetState(m_RasterizerState.Get());
-        deviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
         shader.Bind(deviceContext);
-		deviceContext->IASetInputLayout(m_InputLayout.Get());
-		deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		UINT stride = sizeof(float) * 4;
 		UINT offset = 0;
 		deviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), &stride, &offset);
@@ -247,8 +219,12 @@ bool SaveAtlasPNG(
     unsigned int width,
     unsigned int height)
 {
-    FILE* fp = fopen(filename, "wb");
-
+    FILE* fp;
+#ifdef LUPIN_MSVC
+    fopen_s(&fp, filename, "wb");
+#else
+    fp = fopen(filename, "wb");
+#endif
     if (!fp)
         return false;
 

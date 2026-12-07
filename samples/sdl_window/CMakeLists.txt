@@ -12,6 +12,7 @@ find_package(Eigen3 CONFIG REQUIRED)
 target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 d3d11 dxgi d3dcompiler glm::glm-header-only PNG::PNG Eigen3::Eigen)
 target_compile_definitions(${TARGET_NAME} PUBLIC $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>
                                                  $<$<PLATFORM_ID:Windows>:LUPIN_WIN32>
+                                                 $<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:LUPIN_MSVC>
                                                  $<$<PLATFORM_ID:Windows>:NO_MINMAX>)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")

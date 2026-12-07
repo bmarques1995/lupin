@@ -3,16 +3,16 @@
 #include <fstream>
 #include <sstream>
 
-Lupin::Shader::Shader(ID3D11Device* device, std::string vertex_file, std::string pixel_file, std::string geometry_file)
+Lupin::Shader::Shader(ID3D11Device* device, std::initializer_list<D3D11_INPUT_ELEMENT_DESC> ied, std::string vertex_file, std::string pixel_file, std::string geometry_file)
 {
 	std::wstring vertex_file_wstr(vertex_file.begin(), vertex_file.end());
 	std::wstring pixel_file_wstr(pixel_file.begin(), pixel_file.end());
-	
+
 
 	HRESULT hr = D3DReadFileToBlob(vertex_file_wstr.c_str(), m_VertexBlob.GetAddressOf());
 	hr = D3DReadFileToBlob(pixel_file_wstr.c_str(), m_PixelBlob.GetAddressOf());
 
-	if(geometry_file != "")
+	if (geometry_file != "")
 	{
 		std::wstring geometry_file_wstr(geometry_file.begin(), geometry_file.end());
 		hr = D3DReadFileToBlob(geometry_file_wstr.c_str(), m_GeometryBlob.GetAddressOf());
@@ -20,10 +20,36 @@ Lupin::Shader::Shader(ID3D11Device* device, std::string vertex_file, std::string
 
 	hr = device->CreateVertexShader(m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), nullptr, m_VertexShader.GetAddressOf());
 	hr = device->CreatePixelShader(m_PixelBlob->GetBufferPointer(), m_PixelBlob->GetBufferSize(), nullptr, m_PixelShader.GetAddressOf());
-	if(m_GeometryBlob)
+	if (m_GeometryBlob)
 	{
 		hr = device->CreateGeometryShader(m_GeometryBlob->GetBufferPointer(), m_GeometryBlob->GetBufferSize(), nullptr, m_GeometryShader.GetAddressOf());
 	}
+
+	hr = device->CreateInputLayout(ied.data(), ied.size(), m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), m_InputLayout.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		std::stringstream ss;
+		ss << "Failed to create input layout. HRESULT: " << std::hex << hr;
+		OutputDebugStringA(ss.str().c_str());
+	}
+
+	D3D11_RASTERIZER_DESC rasterizerDesc = {};
+	rasterizerDesc.FillMode = D3D11_FILL_SOLID;
+	rasterizerDesc.CullMode = D3D11_CULL_NONE;
+
+	hr = device->CreateRasterizerState(&rasterizerDesc, m_RasterizerState.GetAddressOf());
+
+	D3D11_BLEND_DESC blendDesc = {};
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
+	blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+	hr = device->CreateBlendState(&blendDesc, m_BlendState.GetAddressOf());
 }
 
 void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix)
@@ -63,17 +89,6 @@ void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix
 	pixelShaderFile.close();
 }
 
-void Lupin::Shader::CreateInputLayout(ID3D11Device* device, D3D11_INPUT_ELEMENT_DESC* ied, UINT numElements, ID3D11InputLayout** inputLayout)
-{
-	HRESULT hr = device->CreateInputLayout(ied, numElements, m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), inputLayout);
-	if(FAILED(hr))
-	{
-		std::stringstream ss;
-		ss << "Failed to create input layout. HRESULT: " << std::hex << hr;
-		OutputDebugStringA(ss.str().c_str());
-	}
-}
-
 void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot)
 {}
 
@@ -85,6 +100,10 @@ void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11Sample
 
 void Lupin::Shader::Bind(ID3D11DeviceContext* deviceContext)
 {
+	deviceContext->IASetInputLayout(m_InputLayout.Get());
+	deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	deviceContext->RSSetState(m_RasterizerState.Get());
+	deviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
 	deviceContext->VSSetShader(m_VertexShader.Get(), nullptr, 0);
 	deviceContext->PSSetShader(m_PixelShader.Get(), nullptr, 0);
 	if(m_GeometryShader)
