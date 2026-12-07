@@ -1,19 +1,13 @@
-#include <SDL3/SDL.h>
-#include <wrl.h>
-#include <d3d11_4.h>
 #include "Shader.hh"
 #include "Shaders.hh"
 #include "Window.hh"
+#include "Buffer.hh"
 #include "GraphicsContext.hh"
 #include <png.h>
 #include <map>
 #include <glm/glm.hpp>
 #include <freetype/freetype.h>
 
-using Microsoft::WRL::ComPtr;
-
-void CreateRTV(ID3D11Device* device, IDXGISwapChain* swapChain, ID3D11RenderTargetView** renderTargetView);
-void DestroyRTV(ComPtr<ID3D11RenderTargetView>* renderTargetView);
 bool SaveAtlasPNG(
     const char* filename,
     const std::vector<unsigned char>& pixels,
@@ -38,7 +32,8 @@ int main(int argc, char** argv)
     HWND hwnd = lupinWindow.GetWin32Handle();
 
 	Lupin::GraphicsContext graphicsContext(hwnd, lupinWindow.GetWidth(), lupinWindow.GetHeight());
-	auto device = graphicsContext.GetDevice();
+    graphicsContext.SetClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+    auto device = graphicsContext.GetDevice();
 
 	Lupin::Shader::CompileShader(TextShaders::FullShader, "TextShader");
 
@@ -151,13 +146,6 @@ int main(int argc, char** argv)
         ATLAS_HEIGHT
     );
 
-	ComPtr<ID3D11Buffer> m_VertexBuffer;
-    D3D11_BUFFER_DESC bd = {};
-	bd.Usage = D3D11_USAGE_DYNAMIC;
-	bd.ByteWidth = sizeof(float) * 6 * 4;
-	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-
 	float vertices[6*4] = {
 		 0.0f, 1.0f, 0.0f, 0.0f,
 		 0.0f, 0.0f, 0.0f, 1.0f,
@@ -168,13 +156,7 @@ int main(int argc, char** argv)
 		 1.0f, 0.0f, 1.0f, 1.0f
 	};
 
-	D3D11_SUBRESOURCE_DATA initData = {};
-	initData.pSysMem = vertices;
-	initData.SysMemPitch = 0;
-	initData.SysMemSlicePitch = 0;
-
-	device->CreateBuffer(&bd, &initData, m_VertexBuffer.GetAddressOf());
-    graphicsContext.SetClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+	Lupin::VertexBuffer vertexBuffer(device, vertices, sizeof(float) * 4, 6);
 
     while (lupinWindow.IsRunning())
     {
@@ -188,29 +170,12 @@ int main(int argc, char** argv)
         graphicsContext.ReceiveCommands();
 		auto deviceContext = graphicsContext.GetDeviceContext();
         shader.Bind(deviceContext);
-		UINT stride = sizeof(float) * 4;
-		UINT offset = 0;
-		deviceContext->IASetVertexBuffers(0, 1, m_VertexBuffer.GetAddressOf(), &stride, &offset);
-		deviceContext->Draw(6, 0);
+		vertexBuffer.Bind(deviceContext);
+		deviceContext->Draw(vertexBuffer.GetVertexCount(), 0);
         graphicsContext.DispatchCommands();
         graphicsContext.Present();
     }
 	return 0;
-}
-
-void CreateRTV(ID3D11Device* device, IDXGISwapChain* swapChain, ID3D11RenderTargetView** renderTargetView)
-{
-    ID3D11Texture2D* pBackBuffer;
-    swapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-    HRESULT res = device->CreateRenderTargetView(pBackBuffer, nullptr, renderTargetView);
-    pBackBuffer->Release();
-}
-
-void DestroyRTV(ComPtr<ID3D11RenderTargetView>* renderTargetView)
-{
-	if(!renderTargetView || !(*renderTargetView))
-		return;
-    (*renderTargetView)->Release();
 }
 
 bool SaveAtlasPNG(

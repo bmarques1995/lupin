@@ -1,0 +1,31 @@
+#ifdef LUPIN_WIN32
+
+#pragma once
+
+#include <wrl.h>
+#include <d3d11_4.h>
+#include <cstdint>
+
+using Microsoft::WRL::ComPtr;
+
+namespace Lupin
+{
+	class VertexBuffer
+	{
+	public:
+		VertexBuffer(ID3D11Device* device, const void* vertexData, uint32_t stride, uint32_t vertexCount);
+		~VertexBuffer();
+		
+		void Bind(ID3D11DeviceContext* deviceContext);
+		
+		uint32_t GetStride() const;
+		uint32_t GetVertexCount() const;
+
+	private:
+		ComPtr<ID3D11Buffer> m_VertexBuffer;
+		uint32_t m_Stride;
+		uint32_t m_VertexCount;
+	};
+}
+
+#endif
