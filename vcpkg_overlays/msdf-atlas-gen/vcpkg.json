@@ -1,14 +1,10 @@
 {
   "name": "msdf-atlas-gen",
-  "version": "1.13.1",
+  "version": "1.4",
   "description": "Multi-channel signed distance field atlas generator",
-  "homepage": "https://github.com/Chlumsky/msdf-atlas-gen.git",
+  "homepage": "https://github.com/Chlumsky/msdf-atlas-gen",
   "license": "MIT",
   "dependencies": [
-    {
-      "name": "msdfgen",
-      "host": true
-    },
     {
       "name": "vcpkg-cmake",
       "host": true
@@ -16,6 +12,24 @@
     {
       "name": "vcpkg-cmake-config",
       "host": true
+    },
+    {
+      "name": "msdfgen",
+      "default-features": false,
+      "features": [
+        "extensions"
+      ]
     }
-  ]
+  ],
+  "features": {
+    "standalone": {
+      "description": "Build the standalone executable"
+    },
+    "artery": {
+      "description": "Enable Artery Font Format export",
+      "dependencies": [
+        "artery-font"
+      ]
+    }
+  }
 }

@@ -7,6 +7,20 @@
             "name": "artery-font"
         },
         {
+            "name": "msdfgen",
+            "default-features": false,
+            "features": [
+                "extensions"
+            ]
+        },
+        {
+            "name": "msdf-atlas-gen",
+            "features": [
+                "standalone",
+                "artery"
+            ]
+        },
+        {
             "name": "qtbase",
             "default-features": false,
             "features": [

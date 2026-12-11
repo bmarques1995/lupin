@@ -1,8 +1,56 @@
-#option(MSDF_ATLAS_BUILD_STANDALONE "Build the msdf-atlas-gen standalone executable" ON)
-#option(MSDF_ATLAS_USE_VCPKG "Use vcpkg package manager to link project dependencies" ON)
-#option(MSDF_ATLAS_USE_SKIA "Build with the Skia library" ON)
-#option(MSDF_ATLAS_NO_ARTERY_FONT "Disable Artery Font export and do not require its submodule" OFF)
-#option(MSDF_ATLAS_MSDFGEN_EXTERNAL "Do not build the msdfgen submodule but find it as an external package" OFF)
-#option(MSDF_ATLAS_INSTALL "Generate installation target" OFF)
-#option(MSDF_ATLAS_DYNAMIC_RUNTIME "Link dynamic runtime library instead of static" OFF)
-#option(BUILD_SHARED_LIBS "Generate dynamic library files instead of static" OFF)
+vcpkg_from_github(
+    OUT_SOURCE_PATH SOURCE_PATH
+    REPO Chlumsky/msdf-atlas-gen
+    REF "v${VERSION}"
+    SHA512 97e921f9f3f64d9a7e7c4b525f9368213cebd1f7e00f1d8c5b5075acb93be854fff498e5b627f10d0a35c36b0e1b26073bdfdd56a239234f5043ca49fc497181
+    HEAD_REF master
+    PATCHES
+        external-artery-font.patch
+)
+
+vcpkg_check_features(
+    OUT_FEATURE_OPTIONS FEATURE_OPTIONS
+    FEATURES
+        standalone MSDF_ATLAS_BUILD_STANDALONE
+        artery MSDF_ATLAS_ARTERY_FONT_EXTERNAL
+    INVERTED_FEATURES
+        artery MSDF_ATLAS_NO_ARTERY_FONT
+)
+
+if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+    set(MSDF_ATLAS_DYNAMIC_RUNTIME ON)
+else()
+    set(MSDF_ATLAS_DYNAMIC_RUNTIME OFF)
+endif()
+
+vcpkg_cmake_configure(
+    SOURCE_PATH "${SOURCE_PATH}"
+    OPTIONS
+        -DMSDF_ATLAS_USE_VCPKG=OFF
+        -DMSDF_ATLAS_MSDFGEN_EXTERNAL=ON
+        -DMSDF_ATLAS_USE_SKIA=OFF
+        -DMSDF_ATLAS_INSTALL=ON
+        -DMSDF_ATLAS_DYNAMIC_RUNTIME=${MSDF_ATLAS_DYNAMIC_RUNTIME}
+        ${FEATURE_OPTIONS}
+)
+
+vcpkg_cmake_install()
+
+vcpkg_cmake_config_fixup(
+    CONFIG_PATH lib/cmake/msdf-atlas-gen
+)
+
+if("standalone" IN_LIST FEATURES)
+    vcpkg_copy_tools(
+        TOOL_NAMES msdf-atlas-gen
+        AUTO_CLEAN
+    )
+endif()
+
+file(REMOVE_RECURSE
+    "${CURRENT_PACKAGES_DIR}/debug/include"
+)
+
+vcpkg_install_copyright(
+    FILE_LIST "${SOURCE_PATH}/LICENSE.txt"
+)
