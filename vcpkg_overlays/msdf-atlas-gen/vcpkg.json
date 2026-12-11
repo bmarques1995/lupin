@@ -1,0 +1,21 @@
+{
+  "name": "msdf-atlas-gen",
+  "version": "1.13.1",
+  "description": "Multi-channel signed distance field atlas generator",
+  "homepage": "https://github.com/Chlumsky/msdf-atlas-gen.git",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "msdfgen",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

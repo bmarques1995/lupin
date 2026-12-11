@@ -4,6 +4,9 @@
             "name": "sdl3"
         },
         {
+            "name": "artery-font"
+        },
+        {
             "name": "qtbase",
             "default-features": false,
             "features": [

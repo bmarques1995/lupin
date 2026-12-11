@@ -52,6 +52,20 @@ function(download_file URL FILENAME)
     endif()
 endfunction()
 
+include(FetchContent)
+
+set(FETCHCONTENT_FULLY_DISCONNECTED OFF)
+set(FETCHCONTENT_UPDATES_DISCONNECTED OFF)
+
+FetchContent_Declare(
+	artery
+	GIT_REPOSITORY	https://github.com/Chlumsky/artery-font-format.git
+	GIT_TAG 	24509f7fbc896141d6e7cf686ea62a0dad992e1e #refs/tags/1.1.1
+    SOURCE_DIR ${PROJECT_BINARY_DIR}/artery_font
+)
+
+FetchContent_MakeAvailable(artery)
+
 download_file(
     "https://github.com/JoeyDeVries/LearnOpenGL/raw/refs/heads/master/resources/fonts/Antonio-Regular.ttf"
     "Antonio-Regular.ttf"
@@ -87,8 +101,6 @@ endfunction()
 if(VCPKG_PREFIX_PATH AND VCPKG_TARGET_TRIPLET)
     set(CMAKE_PREFIX_PATH "${VCPKG_PREFIX_PATH}")
 endif()
-
-include(FetchContent)
 
 set(ARTIFACT_PREFIX ${PROJECT_BINARY_DIR})
 if(WIN32)
