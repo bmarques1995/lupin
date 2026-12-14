@@ -8,8 +8,20 @@ find_package(glm CONFIG REQUIRED)
 find_package(Freetype CONFIG REQUIRED)
 find_package(PNG CONFIG REQUIRED)
 find_package(Eigen3 CONFIG REQUIRED)
+find_package(msdf-atlas-gen CONFIG REQUIRED)
+find_package(JsonCpp CONFIG REQUIRED)
 
-target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype SDL3::SDL3 d3d11 dxgi d3dcompiler glm::glm-header-only PNG::PNG Eigen3::Eigen)
+target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype
+                                             SDL3::SDL3
+                                             d3d11
+                                             dxgi
+                                             d3dcompiler
+                                             glm::glm-header-only
+                                             PNG::PNG
+                                             Eigen3::Eigen
+                                             JsonCpp::JsonCpp
+                                             msdf-atlas-gen::msdf-atlas-gen)
+
 target_compile_definitions(${TARGET_NAME} PUBLIC $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>
                                                  $<$<PLATFORM_ID:Windows>:LUPIN_WIN32>
                                                  $<$<OR:$<C_COMPILER_FRONTEND_VARIANT:MSVC>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:LUPIN_MSVC>

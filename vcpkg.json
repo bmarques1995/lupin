@@ -4,6 +4,9 @@
             "name": "sdl3"
         },
         {
+            "name": "jsoncpp"
+        },
+        {
             "name": "artery-font"
         },
         {
