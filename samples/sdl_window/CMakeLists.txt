@@ -43,6 +43,16 @@ if(NOT WIN32)
     append_rpath(TARGET_NAME ${TARGET_NAME} BUILD_EXTRA_PATH ${ARTIFACT_PREFIX} INSTALL_EXTRA_PATH ${ARTIFACT_PREFIX})
 endif()
 
+make_directory(${PROJECT_BINARY_DIR}/bin/sdl_sample_shaders)
+
+add_custom_target(copy_sdl_sample_resources ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_CURRENT_SOURCE_DIR}/shaders
+        ${PROJECT_BINARY_DIR}/bin/sdl_sample_shaders
+        COMMENT "Copying resources into binary directory")
+
+add_dependencies(${TARGET_NAME} copy_sdl_sample_resources)
+
 if(WIN32)
     set_target_properties(${TARGET_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
 	target_link_options(${TARGET_NAME} PRIVATE "/ENTRY:mainCRTStartup")

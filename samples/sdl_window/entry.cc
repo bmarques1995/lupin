@@ -1,5 +1,4 @@
 #include "Shader.hh"
-#include "Shaders.hh"
 #include "Window.hh"
 #include "Buffer.hh"
 #include "RawBuffer.hh"
@@ -15,6 +14,7 @@
 #include <artery-font/std-artery-font.h>
 #include <artery-font/stdio-serialization.h>
 #include "PNGIO.hh"
+#include "FileHandler.hh"
 
 namespace fs = std::filesystem;
 
@@ -45,7 +45,13 @@ int main(int argc, char** argv)
     graphicsContext.SetClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     auto device = graphicsContext.GetDevice();
 
-	Lupin::Shader::CompileShader(TextShaders::FullShader, "TextShader");
+    std::string shaders;
+    fs::path execPath(argv[0]);
+    execPath = execPath.parent_path();
+    fs::path shaderPath = "sdl_sample_shaders/sample.hlsl";
+    Lupin::FileHandler::ReadTextFile(execPath / shaderPath, &shaders);
+
+	Lupin::Shader::CompileShader(shaders.c_str(), "TextShader");
 
     Lupin::Shader shader(device, 
         {
