@@ -24,6 +24,7 @@ namespace Lupin
         static bool ExportArtery(
             std::string_view path,
             const msdf_atlas::FontGeometry& fontGeometry,
+            const msdf_atlas::TightAtlasPacker& packer,
             const msdfgen::BitmapConstRef<msdfgen::byte, 4>& atlas
         );
 

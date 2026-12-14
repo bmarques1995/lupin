@@ -98,6 +98,7 @@ bool Lupin::FontExporter::ExportFont(std::string_view path, std::initializer_lis
                             success = ExportArtery(
                                 exportPath.string(),
                                 fontGeometry,
+                                packer,
                                 generator.atlasStorage()
                             );
                         }
@@ -127,20 +128,23 @@ bool Lupin::FontExporter::ExportFont(std::string_view path, std::initializer_lis
     return success;
 }
 
-bool Lupin::FontExporter::ExportArtery(std::string_view path, const msdf_atlas::FontGeometry& fontGeometry, const msdfgen::BitmapConstRef<msdfgen::byte, 4>& atlas)
+bool Lupin::FontExporter::ExportArtery(std::string_view path, const msdf_atlas::FontGeometry& fontGeometry, const msdf_atlas::TightAtlasPacker& packer, const msdfgen::BitmapConstRef<msdfgen::byte, 4>& atlas)
 {
     const std::string filename(path);
 
     msdf_atlas::ArteryFontExportProperties properties = {};
-    properties.fontSize = 24.0;
-    properties.pxRange = msdfgen::Range(2.0);
+    properties.fontSize = packer.getScale();
+    properties.pxRange = packer.getPixelRange();
     properties.imageType = msdf_atlas::ImageType::MTSDF;
     properties.imageFormat = msdf_atlas::ImageFormat::PNG;
+
+    auto img = msdfgen::BitmapConstSection<msdfgen::byte, 4>(atlas);
+    img.reorient(msdfgen::YAxisOrientation::Y_DOWNWARD);
 
     return msdf_atlas::exportArteryFont<float>(
         &fontGeometry,
         1,
-        msdfgen::BitmapConstSection<msdfgen::byte, 4>(atlas),
+        img,
         filename.c_str(),
         properties
     );

@@ -92,11 +92,16 @@ void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix
 void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot)
 {}
 
-void Lupin::Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView * shaderResourceView, UINT slot)
-{}
+void Lupin::Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView** shaderResourceView, UINT slot)
+{
 
-void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState * samplerState, UINT slot)
-{}
+	deviceContext->PSSetShaderResources(slot, 1, shaderResourceView);
+}
+
+void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState** samplerState, UINT slot)
+{
+	deviceContext->PSSetSamplers(slot, 1, samplerState);
+}
 
 void Lupin::Shader::Bind(ID3D11DeviceContext* deviceContext)
 {

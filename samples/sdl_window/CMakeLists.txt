@@ -8,6 +8,7 @@ find_package(glm CONFIG REQUIRED)
 find_package(Freetype CONFIG REQUIRED)
 find_package(PNG CONFIG REQUIRED)
 find_package(Eigen3 CONFIG REQUIRED)
+find_package(artery-font CONFIG REQUIRED)
 find_package(msdf-atlas-gen CONFIG REQUIRED)
 find_package(JsonCpp CONFIG REQUIRED)
 
@@ -20,6 +21,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype
                                              PNG::PNG
                                              Eigen3::Eigen
                                              JsonCpp::JsonCpp
+                                             unofficial-artery-font::artery-font
                                              msdf-atlas-gen::msdf-atlas-gen)
 
 target_compile_definitions(${TARGET_NAME} PUBLIC $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>

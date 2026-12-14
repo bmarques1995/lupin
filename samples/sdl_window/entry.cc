@@ -2,6 +2,7 @@
 #include "Shaders.hh"
 #include "Window.hh"
 #include "Buffer.hh"
+#include "RawBuffer.hh"
 #include "GraphicsContext.hh"
 #include <png.h>
 #include <map>
@@ -11,7 +12,9 @@
 #include "FontExporter.hh"
 #include <filesystem>
 #include <fstream>
-#include <artery-font/artery-font.h>
+#include <artery-font/std-artery-font.h>
+#include <artery-font/stdio-serialization.h>
+#include "PNGIO.hh"
 
 namespace fs = std::filesystem;
 
@@ -26,8 +29,6 @@ using ArteryFontData = artery_font::ArteryFont<
     ArteryBytes,
     std::string
 >;
-
-bool loadBuffer(uint8_t** buffer, size_t* bufferSize, std::string filename);
 
 int main(int argc, char** argv)
 {
@@ -59,16 +60,24 @@ int main(int argc, char** argv)
     bool casted = Lupin::FontExporter::ExportFont(font_name,
         {
             {32, 127}
-        }, Lupin::GlyphExportFormat::JSON);
+        }, Lupin::GlyphExportFormat::ARTERY);
+
+    artery_font::StdArteryFont<float> arfont;
 
     if (casted)
     {
         fs::path name = fs::path(font_name).parent_path() / (fs::path(font_name).stem().string() + ".arfont");
         artery_font_name = name.string();
-        uint8_t* fontBuffer = nullptr;
-        size_t fontBufferSize = 0;
+        FILE* arteryFile;
 
-        bool ok = loadBuffer(&fontBuffer, &fontBufferSize, artery_font_name);
+#ifdef LUPIN_MSVC
+        fopen_s(&arteryFile, artery_font_name.c_str(), "rb");
+#else
+        arteryFile = fopen(artery_font_name.c_str(), "rb");
+#endif
+
+        
+        bool ok = artery_font::read(arfont, arteryFile);
 
         if (!ok)
         {
@@ -78,6 +87,62 @@ int main(int argc, char** argv)
 
         OutputDebugStringA("Font loaded successfully\n");
     }
+
+    else
+    {
+        return 0;
+    }
+
+    Lupin::RawBuffer pngInBuffer((uint8_t*)arfont.images[0].data, arfont.images[0].data.length());
+    Lupin::RawBuffer pngBuffer;
+
+    uint32_t width, height;
+    Lupin::PNGIO::ReadPNGFromMemory(&pngBuffer, &width, &height, &pngInBuffer, 4);
+
+    HRESULT hr;
+
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+    D3D11_SUBRESOURCE_DATA initData{};
+    initData.pSysMem = pngBuffer.GetConstBuffer();
+    initData.SysMemPitch = width * 4;
+
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+    hr = device->CreateTexture2D(&desc, &initData, &texture);
+
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
+    hr = device->CreateShaderResourceView(texture.Get(), nullptr, &srv);
+
+    D3D11_SAMPLER_DESC samplerDesc = {};
+
+    samplerDesc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+
+    samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+    samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+    samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+
+    samplerDesc.MipLODBias = 0.0f;
+    samplerDesc.MaxAnisotropy = 1;
+
+    samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+
+    samplerDesc.MinLOD = 0.0f;
+    samplerDesc.MaxLOD = 0.0f;
+
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> sampler = nullptr;
+
+    device->CreateSamplerState(
+        &samplerDesc,
+        sampler.GetAddressOf()
+    );
 
 	float vertices[6*4] = {
 		 0.0f, 1.0f, 0.0f, 0.0f,
@@ -103,44 +168,12 @@ int main(int argc, char** argv)
         graphicsContext.ReceiveCommands();
 		auto deviceContext = graphicsContext.GetDeviceContext();
         shader.Bind(deviceContext);
+        shader.PushSRV(deviceContext, srv.GetAddressOf(), 0);
+        shader.PushSampler(deviceContext, sampler.GetAddressOf(), 0);
 		vertexBuffer.Bind(deviceContext);
 		deviceContext->Draw(vertexBuffer.GetVertexCount(), 0);
         graphicsContext.DispatchCommands();
         graphicsContext.Present();
     }
 	return 0;
-}
-
-bool loadBuffer(uint8_t** buffer, size_t* bufferSize, std::string filename)
-{
-    *buffer = nullptr;
-    *bufferSize = 0;
-
-    std::ifstream fileObj(filename, std::ios::binary);
-
-    if (!fileObj.is_open())
-        return false;
-
-    fileObj.seekg(0, std::ios::end);
-
-    std::streampos fileSize = fileObj.tellg();
-
-    if (fileSize <= 0)
-        return false;
-
-    *bufferSize = static_cast<size_t>(fileSize);
-
-    fileObj.seekg(0, std::ios::beg);
-
-    *buffer = new uint8_t[*bufferSize];
-
-    if (!fileObj.read(reinterpret_cast<char*>(*buffer), *bufferSize))
-    {
-        delete[] * buffer;
-        *buffer = nullptr;
-        *bufferSize = 0;
-        return false;
-    }
-
-    return true;
 }
