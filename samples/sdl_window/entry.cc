@@ -3,15 +3,10 @@
 #include "Buffer.hh"
 #include "RawBuffer.hh"
 #include "GraphicsContext.hh"
-#include <png.h>
-#include <map>
-#include <glm/glm.hpp>
-#include <freetype/freetype.h>
 #include <stdexcept>
 #include "FontExporter.hh"
 #include "Texture.hh"
-#include <filesystem>
-#include <fstream>
+#include <Eigen/Eigen>
 #include <artery-font/std-artery-font.h>
 #include <artery-font/stdio-serialization.h>
 #include "PNGIO.hh"
@@ -30,6 +25,14 @@ using ArteryFontData = artery_font::ArteryFont<
     ArteryBytes,
     std::string
 >;
+
+struct MSDFInfo
+{
+    Eigen::Vector4f fontColor;
+    Eigen::Vector4f outlineColor;
+    //0 - Outline, 1 - PxRange
+    Eigen::Vector4f OutlineAndPxRange;
+};
 
 int main(int argc, char** argv)
 {
@@ -121,6 +124,11 @@ int main(int argc, char** argv)
 	};
 
 	Lupin::VertexBuffer vertexBuffer(device, vertices, sizeof(float) * 4, 6);
+    MSDFInfo msdfInfo;
+    msdfInfo.fontColor = Eigen::Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
+    msdfInfo.outlineColor = Eigen::Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
+    msdfInfo.OutlineAndPxRange = Eigen::Vector4f(0.2f, 8.0f, 0.0f, 1.0f);
+    Lupin::ConstantBuffer cBuffer(device, &msdfInfo, sizeof(MSDFInfo));
 
     while (lupinWindow.IsRunning())
     {
@@ -134,6 +142,7 @@ int main(int argc, char** argv)
         graphicsContext.ReceiveCommands();
 		auto deviceContext = graphicsContext.GetDeviceContext();
         shader.Bind(deviceContext);
+        shader.PushCBV(deviceContext, cBuffer.Get(), 2);
         shader.PushSRV(deviceContext, texture.GetSRV(), 0);
         shader.PushSampler(deviceContext, sampler.GetSampler(), 0);
 		vertexBuffer.Bind(deviceContext);

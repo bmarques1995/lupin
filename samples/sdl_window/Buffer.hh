@@ -26,6 +26,18 @@ namespace Lupin
 		uint32_t m_Stride;
 		uint32_t m_VertexCount;
 	};
+
+	class ConstantBuffer
+	{
+	public:
+		ConstantBuffer(ID3D11Device* device, const void* bufferData, size_t bufferSize);
+		~ConstantBuffer();
+
+		ID3D11Buffer* const* Get() const;
+
+	private:
+		ComPtr<ID3D11Buffer> m_CBuffer;
+	};
 }
 
 #endif

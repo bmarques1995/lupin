@@ -59,13 +59,6 @@ float screenPxRange(float2 texCoord, float pxRange)
 
 float4 ps_main(PSInput input) : SV_TARGET0
 {
-
-    float4 u_fillColor = float4(1, 1, 1, 1); // Cor principal do texto (ex: float4(1, 1, 1, 1))
-    float4 u_outlineColor = float4(0, 0, 0, 1); // Cor do contorno (ex: float4(0, 0, 0, 1))
-    float u_outlineWidth = 0.2f; // Espessura do contorno de 0.0 a 0.5 (ex: 0.25)
-    float u_pxRange = 8.0f; // Pixel Range usado ao gerar a textura (ex: 4.0 ou 8.0)
-        
-
     // Lê a textura MTSDF (RGB = MSDF cantos vivos, A = True SDF contorno)
     float4 mtsdf = ShaderTexture.SampleLevel(SampleType, input.texcoord, 0.0f);
     
@@ -76,9 +69,9 @@ float4 ps_main(PSInput input) : SV_TARGET0
     float sdOutline = mtsdf.a;
     
     // Converte as distâncias normalizadas (0..1) para pixels reais na tela
-    float pxRange = screenPxRange(input.texcoord, u_pxRange);
+    float pxRange = screenPxRange(input.texcoord, m_PxRange);
     float screenPxDistanceFill = pxRange * (sdFill - 0.5);
-    float screenPxDistanceOutline = pxRange * (sdOutline - (0.5 - u_outlineWidth));
+    float screenPxDistanceOutline = pxRange * (sdOutline - (0.5 - m_OutlineWidth));
     
     // Calcula a opacidade suavizada (anti-aliasing de 1 pixel exato na tela)
     float fillAlpha = saturate(screenPxDistanceFill + 0.5);
@@ -88,9 +81,9 @@ float4 ps_main(PSInput input) : SV_TARGET0
     clip(outlineAlpha - 0.0001);
     
     // Combina a cor do contorno no fundo com a cor do preenchimento por cima
-    float4 bg = float4(u_outlineColor.rgb, 0.0);
-    float4 color = lerp(bg, u_outlineColor, outlineAlpha);
-    color = lerp(color, u_fillColor, fillAlpha);
+    float4 bg = float4(m_OutlineColor.rgb, 0.0);
+    float4 color = lerp(bg, m_OutlineColor, outlineAlpha);
+    color = lerp(color, m_FillColor, fillAlpha);
     
     return color;
 }

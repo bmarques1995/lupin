@@ -89,8 +89,13 @@ void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix
 	pixelShaderFile.close();
 }
 
-void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot)
-{}
+void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* const* constantBuffer, UINT slot)
+{
+	deviceContext->VSSetConstantBuffers(slot, 1, constantBuffer);
+	deviceContext->PSSetConstantBuffers(slot, 1, constantBuffer);
+	if (m_GeometryShader)
+		deviceContext->GSSetConstantBuffers(slot, 1, constantBuffer);
+}
 
 void Lupin::Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView*const* shaderResourceView, UINT slot)
 {

@@ -27,7 +27,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype
 target_compile_definitions(${TARGET_NAME} PUBLIC $<$<PLATFORM_ID:Windows>:WIN32_LEAN_AND_MEAN>
                                                  $<$<PLATFORM_ID:Windows>:LUPIN_WIN32>
                                                  $<$<OR:$<C_COMPILER_FRONTEND_VARIANT:MSVC>,$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>>:LUPIN_MSVC>
-                                                 $<$<PLATFORM_ID:Windows>:NO_MINMAX>)
+                                                 $<$<PLATFORM_ID:Windows>:NOMINMAX>)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     if(STAR_COMPILE_ECOSYS MATCHES "llvm")
