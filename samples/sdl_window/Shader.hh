@@ -18,8 +18,8 @@ namespace Lupin
 
 		//void CreateInputLayout(ID3D11Device* device, D3D11_INPUT_ELEMENT_DESC* ied, UINT numElements, ID3D11InputLayout** inputLayout);
 		void PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* constantBuffer, UINT slot);
-		void PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView** shaderResourceView, UINT slot);
-		void PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState** samplerState, UINT slot);
+		void PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView* const* shaderResourceView, UINT slot);
+		void PushSampler(ID3D11DeviceContext* deviceContext, ID3D11SamplerState* const* samplerState, UINT slot);
 
 		void Bind(ID3D11DeviceContext* deviceContext);
 	private:

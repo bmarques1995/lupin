@@ -63,8 +63,8 @@ bool Lupin::FontExporter::ExportFont(std::string_view path, std::initializer_lis
                 DimensionsConstraint::SQUARE
             );
 
-            packer.setMinimumScale(24.0);
-            packer.setPixelRange(2.0);
+            packer.setMinimumScale(48.0);
+            packer.setPixelRange(8.0);
             packer.setMiterLimit(1.0);
 
             if (packer.pack(glyphs.data(), glyphs.size()) >= 0) {

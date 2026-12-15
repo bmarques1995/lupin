@@ -9,6 +9,7 @@
 #include <freetype/freetype.h>
 #include <stdexcept>
 #include "FontExporter.hh"
+#include "Texture.hh"
 #include <filesystem>
 #include <fstream>
 #include <artery-font/std-artery-font.h>
@@ -105,50 +106,9 @@ int main(int argc, char** argv)
     uint32_t width, height;
     Lupin::PNGIO::ReadPNGFromMemory(&pngBuffer, &width, &height, &pngInBuffer, 4);
 
-    HRESULT hr;
-
-    D3D11_TEXTURE2D_DESC desc{};
-    desc.Width = width;
-    desc.Height = height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_IMMUTABLE;
-    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-
-    D3D11_SUBRESOURCE_DATA initData{};
-    initData.pSysMem = pngBuffer.GetConstBuffer();
-    initData.SysMemPitch = width * 4;
-
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
-    hr = device->CreateTexture2D(&desc, &initData, &texture);
-
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> srv;
-    hr = device->CreateShaderResourceView(texture.Get(), nullptr, &srv);
-
-    D3D11_SAMPLER_DESC samplerDesc = {};
-
-    samplerDesc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
-
-    samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
-    samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
-    samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
-
-    samplerDesc.MipLODBias = 0.0f;
-    samplerDesc.MaxAnisotropy = 1;
-
-    samplerDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
-
-    samplerDesc.MinLOD = 0.0f;
-    samplerDesc.MaxLOD = 0.0f;
-
-    Microsoft::WRL::ComPtr<ID3D11SamplerState> sampler = nullptr;
-
-    device->CreateSamplerState(
-        &samplerDesc,
-        sampler.GetAddressOf()
-    );
+    Lupin::Texture texture(device, pngBuffer, width, height);
+    Lupin::Sampler sampler(device);
+    
 
 	float vertices[6*4] = {
 		 0.0f, 1.0f, 0.0f, 0.0f,
@@ -174,8 +134,8 @@ int main(int argc, char** argv)
         graphicsContext.ReceiveCommands();
 		auto deviceContext = graphicsContext.GetDeviceContext();
         shader.Bind(deviceContext);
-        shader.PushSRV(deviceContext, srv.GetAddressOf(), 0);
-        shader.PushSampler(deviceContext, sampler.GetAddressOf(), 0);
+        shader.PushSRV(deviceContext, texture.GetSRV(), 0);
+        shader.PushSampler(deviceContext, sampler.GetSampler(), 0);
 		vertexBuffer.Bind(deviceContext);
 		deviceContext->Draw(vertexBuffer.GetVertexCount(), 0);
         graphicsContext.DispatchCommands();

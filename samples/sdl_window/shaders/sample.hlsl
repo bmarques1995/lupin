@@ -22,9 +22,9 @@ cbuffer vp : register(b1)
 
 cbuffer msdf : register(b2)
 {
-    float4 m_FillColor; // Cor principal do texto (ex: float4(1, 1, 1, 1))
-    float4 m_OutlineColor; // Cor do contorno (ex: float4(0, 0, 0, 1))
-    float m_OutlineWidth; // Espessura do contorno de 0.0 a 0.5 (ex: 0.25)
+    float4 m_FillColor;
+    float4 m_OutlineColor;
+    float m_OutlineWidth;
     float m_PxRange;
     float2 m_Padding;
 };
@@ -62,8 +62,8 @@ float4 ps_main(PSInput input) : SV_TARGET0
 
     float4 u_fillColor = float4(1, 1, 1, 1); // Cor principal do texto (ex: float4(1, 1, 1, 1))
     float4 u_outlineColor = float4(0, 0, 0, 1); // Cor do contorno (ex: float4(0, 0, 0, 1))
-    float u_outlineWidth = 0.25f; // Espessura do contorno de 0.0 a 0.5 (ex: 0.25)
-    float u_pxRange = 2.0f; // Pixel Range usado ao gerar a textura (ex: 4.0 ou 8.0)
+    float u_outlineWidth = 0.2f; // Espessura do contorno de 0.0 a 0.5 (ex: 0.25)
+    float u_pxRange = 8.0f; // Pixel Range usado ao gerar a textura (ex: 4.0 ou 8.0)
         
 
     // Lê a textura MTSDF (RGB = MSDF cantos vivos, A = True SDF contorno)
