@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.28)
 
-project(Starlang VERSION 0.1.0)
+project(Lupin VERSION 0.1.0)
 
 option(STAR_BUILD_CLI "Build the command line interface" ON)
 option(STAR_BUILD_TESTS "Build tests" ON)
@@ -53,18 +53,6 @@ function(download_file URL FILENAME)
 endfunction()
 
 include(FetchContent)
-
-set(FETCHCONTENT_FULLY_DISCONNECTED OFF)
-set(FETCHCONTENT_UPDATES_DISCONNECTED OFF)
-
-FetchContent_Declare(
-	artery
-	GIT_REPOSITORY	https://github.com/Chlumsky/artery-font-format.git
-	GIT_TAG 	24509f7fbc896141d6e7cf686ea62a0dad992e1e #refs/tags/1.1.1
-    SOURCE_DIR ${PROJECT_BINARY_DIR}/artery_font
-)
-
-FetchContent_MakeAvailable(artery)
 
 download_file(
     "https://github.com/JoeyDeVries/LearnOpenGL/raw/refs/heads/master/resources/fonts/Antonio-Regular.ttf"

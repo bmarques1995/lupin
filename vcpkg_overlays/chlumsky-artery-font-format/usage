@@ -1,0 +1,15 @@
+The package chlumsky-artery-font-format can be used like this:
+
+find_path(ARTERY_FONT_INCLUDE_DIR
+    NAMES artery-font.h
+    PATH_SUFFIXES artery-font
+    REQUIRED
+)
+get_filename_component(ARTERY_FONT_INCLUDE_DIR
+    "${ARTERY_FONT_INCLUDE_DIR}"
+    DIRECTORY
+)
+target_include_directories(msdf-atlas-gen
+    PRIVATE
+        "${ARTERY_FONT_INCLUDE_DIR}"
+)

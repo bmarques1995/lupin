@@ -28,7 +28,7 @@
     "artery": {
       "description": "Enable Artery Font Format export",
       "dependencies": [
-        "artery-font"
+        "chlumsky-artery-font-format"
       ]
     }
   }

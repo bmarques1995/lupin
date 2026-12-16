@@ -5,7 +5,7 @@ vcpkg_from_github(
     SHA512 97e921f9f3f64d9a7e7c4b525f9368213cebd1f7e00f1d8c5b5075acb93be854fff498e5b627f10d0a35c36b0e1b26073bdfdd56a239234f5043ca49fc497181
     HEAD_REF master
     PATCHES
-        external-artery-font.patch
+        artery_install_find.patch
 )
 
 vcpkg_check_features(
