@@ -34,6 +34,7 @@ namespace Lupin
 		~ConstantBuffer();
 
 		ID3D11Buffer* const* Get() const;
+		void Update(ID3D11DeviceContext* context, const void* bufferData, size_t bufferSize);
 
 	private:
 		ComPtr<ID3D11Buffer> m_CBuffer;

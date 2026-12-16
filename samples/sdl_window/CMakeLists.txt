@@ -11,6 +11,7 @@ find_package(Eigen3 CONFIG REQUIRED)
 #find_package(unofficial-artery-font CONFIG REQUIRED)
 find_package(msdf-atlas-gen CONFIG REQUIRED)
 find_package(JsonCpp CONFIG REQUIRED)
+find_package(glm CONFIG REQUIRED)
 
 target_link_libraries(${TARGET_NAME} PRIVATE Freetype::Freetype
                                              SDL3::SDL3

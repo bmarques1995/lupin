@@ -60,3 +60,22 @@ ID3D11Buffer* const* Lupin::ConstantBuffer::Get() const
 {
 	return m_CBuffer.GetAddressOf();
 }
+
+void Lupin::ConstantBuffer::Update(ID3D11DeviceContext* context, const void* bufferData, size_t bufferSize)
+{
+	D3D11_MAPPED_SUBRESOURCE mapped = {};
+
+	HRESULT hr = context->Map(
+		m_CBuffer.Get(),
+		0,
+		D3D11_MAP_WRITE_DISCARD,
+		0,
+		&mapped
+	);
+
+	if (FAILED(hr))
+		return;
+
+	memcpy(mapped.pData, bufferData, bufferSize);
+	context->Unmap(m_CBuffer.Get(), 0);
+}
