@@ -11,12 +11,12 @@ namespace Lupin
 	class EigenMatrices
 	{
 	public:
-		static Eigen::Matrix<float, 4, 4, Eigen::ColMajor> Ortho(float left, float right, float bottom, float top)
+		static Eigen::Matrix<float, 4, 4, Eigen::RowMajor> Ortho(float left, float right, float bottom, float top)
 		{
 			return Ortho(left, right, bottom, top, 0.0f, 1.0f);
 		}
 
-		static Eigen::Matrix<float, 4, 4, Eigen::ColMajor> Ortho(float left, float right, float bottom, float top, float zNear, float zFar)
+		static Eigen::Matrix<float, 4, 4, Eigen::RowMajor> Ortho(float left, float right, float bottom, float top, float zNear, float zFar)
 		{
 			auto compareOrtho = glm::orthoRH_ZO(left, right, bottom, top, zNear, zFar);
 			Eigen::Matrix<float, 4, 4, Eigen::RowMajor> result = Eigen::Matrix4f::Identity();

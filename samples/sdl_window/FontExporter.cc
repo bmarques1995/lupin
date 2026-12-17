@@ -139,7 +139,6 @@ bool Lupin::FontExporter::ExportArtery(std::string_view path, const msdf_atlas::
     properties.imageFormat = msdf_atlas::ImageFormat::PNG;
 
     auto img = msdfgen::BitmapConstSection<msdfgen::byte, 4>(atlas);
-    img.reorient(msdfgen::YAxisOrientation::Y_DOWNWARD);
 
     return msdf_atlas::exportArteryFont<float>(
         &fontGeometry,

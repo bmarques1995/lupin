@@ -3,7 +3,8 @@
 #include <fstream>
 #include <sstream>
 
-Lupin::Shader::Shader(ID3D11Device* device, std::initializer_list<D3D11_INPUT_ELEMENT_DESC> ied, std::string vertex_file, std::string pixel_file, std::string geometry_file)
+Lupin::Shader::Shader(ID3D11Device* device, std::initializer_list<D3D11_INPUT_ELEMENT_DESC> ied, std::string vertex_file, std::string pixel_file, std::string geometry_file, D3D_PRIMITIVE_TOPOLOGY topology) :
+	m_Topology(topology)
 {
 	std::wstring vertex_file_wstr(vertex_file.begin(), vertex_file.end());
 	std::wstring pixel_file_wstr(pixel_file.begin(), pixel_file.end());
@@ -58,7 +59,11 @@ void Lupin::Shader::CompileShader(const char* shaderCode, const char* filePrefix
 	ID3DBlob* vertexShaderBlob = nullptr;
 	ID3DBlob* pixelShaderBlob = nullptr;
 	ID3DBlob* errorBlob = nullptr;
-	HRESULT hr = D3DCompile(shaderCode, strlen(shaderCode), nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &vertexShaderBlob, &errorBlob);
+	UINT compilationFlags = D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
+#ifdef _DEBUG
+	compilationFlags |= D3DCOMPILE_DEBUG;
+#endif
+	HRESULT hr = D3DCompile(shaderCode, strlen(shaderCode), nullptr, nullptr, nullptr, "vs_main", "vs_5_0", compilationFlags, 0, &vertexShaderBlob, &errorBlob);
 	if (FAILED(hr))
 	{
 		if (errorBlob)
@@ -99,6 +104,7 @@ void Lupin::Shader::PushCBV(ID3D11DeviceContext* deviceContext, ID3D11Buffer* co
 
 void Lupin::Shader::PushSRV(ID3D11DeviceContext* deviceContext, ID3D11ShaderResourceView*const* shaderResourceView, UINT slot)
 {
+	deviceContext->VSSetShaderResources(slot, 1, shaderResourceView);
 	deviceContext->PSSetShaderResources(slot, 1, shaderResourceView);
 }
 
@@ -110,7 +116,7 @@ void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11Sample
 void Lupin::Shader::Bind(ID3D11DeviceContext* deviceContext)
 {
 	deviceContext->IASetInputLayout(m_InputLayout.Get());
-	deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	deviceContext->IASetPrimitiveTopology(m_Topology);
 	deviceContext->RSSetState(m_RasterizerState.Get());
 	deviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
 	deviceContext->VSSetShader(m_VertexShader.Get(), nullptr, 0);

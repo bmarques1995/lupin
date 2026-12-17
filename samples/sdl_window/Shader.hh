@@ -12,7 +12,14 @@ namespace Lupin
 	class Shader
 	{
 	public:
-		Shader(ID3D11Device* device, std::initializer_list<D3D11_INPUT_ELEMENT_DESC> ied, std::string vertex_file, std::string pixel_file, std::string geometry_file = "");
+		Shader(
+			ID3D11Device* device,
+			std::initializer_list<D3D11_INPUT_ELEMENT_DESC> ied,
+			std::string vertex_file,
+			std::string pixel_file,
+			std::string geometry_file = "",
+			D3D_PRIMITIVE_TOPOLOGY topology = D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST
+		);
 
 		static void CompileShader(const char* shaderCode, const char* file_prefix);
 
@@ -23,6 +30,7 @@ namespace Lupin
 
 		void Bind(ID3D11DeviceContext* deviceContext);
 	private:
+		D3D_PRIMITIVE_TOPOLOGY m_Topology;
 		ComPtr<ID3D11VertexShader> m_VertexShader;
 		ComPtr<ID3DBlob> m_VertexBlob;
 		ComPtr<ID3D11PixelShader> m_PixelShader;

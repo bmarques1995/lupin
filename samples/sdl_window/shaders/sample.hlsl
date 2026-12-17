@@ -61,7 +61,8 @@ float screenPxRange(float2 texCoord, float pxRange)
 float4 ps_main(PSInput input) : SV_TARGET0
 {
     // Lê a textura MTSDF (RGB = MSDF cantos vivos, A = True SDF contorno)
-    float4 mtsdf = ShaderTexture.SampleLevel(SampleType, input.texcoord, 0.0f);
+    float2 uv = input.texcoord;
+    float4 mtsdf = ShaderTexture.SampleLevel(SampleType, uv, 0.0f);
     
     // 1. Distância com cantos vivos (RGB) para o preenchimento
     float sdFill = median(mtsdf.r, mtsdf.g, mtsdf.b);

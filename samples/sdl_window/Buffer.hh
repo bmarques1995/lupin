@@ -39,6 +39,26 @@ namespace Lupin
 	private:
 		ComPtr<ID3D11Buffer> m_CBuffer;
 	};
+
+	class StructuredBuffer
+	{
+	public:
+		StructuredBuffer(ID3D11Device* device, const void* bufferData, uint32_t maxInstances, size_t instanceSize);
+		~StructuredBuffer();
+
+		void Update(ID3D11DeviceContext* context, const void* bufferData, size_t bufferSize);
+		ID3D11ShaderResourceView* const* Get() const;
+
+	private:
+		void SetNormalizedBufferSize();
+
+		uint32_t m_MaxInstances;
+		size_t m_InstanceSize;
+		size_t m_NormalizedBufferSize;
+
+		ComPtr<ID3D11Buffer> m_SBuffer;
+		ComPtr<ID3D11ShaderResourceView> m_SRV;
+	};
 }
 
 #endif
