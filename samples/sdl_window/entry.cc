@@ -11,6 +11,7 @@
 #include <artery-font/stdio-serialization.h>
 #include "PNGIO.hh"
 #include "FileHandler.hh"
+#include "EigenMatrices.hh"
 
 namespace fs = std::filesystem;
 
@@ -114,13 +115,13 @@ int main(int argc, char** argv)
     
 
 	float vertices[6*4] = {
-		 0.0f, 1.0f, 0.0f, 0.0f,
-		 0.0f, 0.0f, 0.0f, 1.0f,
-		 1.0f, 0.0f, 1.0f, 1.0f,
+         0.0f, 250.0f, 0.0f, 0.0f,
+         0.0f, 0.0f, 0.0f, 1.0f,
+         250.0f, 0.0f, 1.0f, 1.0f,
 
-		 1.0f, 1.0f, 1.0f, 0.0f,
-		 0.0f, 1.0f, 0.0f, 0.0f,
-		 1.0f, 0.0f, 1.0f, 1.0f
+         0.0f, 250.0f, 0.0f, 0.0f,
+         250.0f, 0.0f, 1.0f, 1.0f,
+         250.0f, 250.0f, 1.0f, 0.0f
 	};
 
 	Lupin::VertexBuffer vertexBuffer(device, vertices, sizeof(float) * 4, 6);
@@ -129,19 +130,29 @@ int main(int argc, char** argv)
     msdfInfo.outlineColor = Eigen::Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
     msdfInfo.OutlineAndPxRange = Eigen::Vector4f(0.2f, 8.0f, 0.0f, 1.0f);
     Lupin::ConstantBuffer cBuffer(device, &msdfInfo, sizeof(MSDFInfo));
+    auto ortho = Lupin::EigenMatrices::Ortho(
+        0.0f, lupinWindow.GetWidth() * 1.0f,
+        0.0f, lupinWindow.GetHeight() * 1.0f);
+    Lupin::ConstantBuffer orthoCBuffer(device, ortho.data(), sizeof(ortho));
 
     while (lupinWindow.IsRunning())
     {
+        auto deviceContext = graphicsContext.GetDeviceContext();
         lupinWindow.Update();
         if(lupinWindow.WasResized())
         {
             lupinWindow.ConsumeResized();
 			graphicsContext.Resize(lupinWindow.GetWidth(), lupinWindow.GetHeight());
+            ortho = Lupin::EigenMatrices::Ortho(
+                0.0f, lupinWindow.GetWidth() * 1.0f,
+                0.0f, lupinWindow.GetHeight() * 1.0f);
+            orthoCBuffer.Update(deviceContext, ortho.data(), sizeof(ortho));
         }
         
         graphicsContext.ReceiveCommands();
-		auto deviceContext = graphicsContext.GetDeviceContext();
+		
         shader.Bind(deviceContext);
+        shader.PushCBV(deviceContext, orthoCBuffer.Get(), 1);
         shader.PushCBV(deviceContext, cBuffer.Get(), 2);
         shader.PushSRV(deviceContext, texture.GetSRV(), 0);
         shader.PushSampler(deviceContext, sampler.GetSampler(), 0);

@@ -35,7 +35,8 @@ SamplerState SampleType : register(s0);
 PSInput vs_main(VSInput input)
 {
     PSInput output;
-    output.position = float4(input.position, 0.0, 1.0);
+    float4 tempPos = float4(input.position, 0.0, 1.0);
+    output.position = mul(tempPos, m_Projection);
     output.texcoord = input.texcoord;
     return output;
 }

@@ -11,23 +11,23 @@ namespace Lupin
 	class EigenMatrices
 	{
 	public:
-		static Eigen::Matrix<float, 4, 4, Eigen::RowMajor> Ortho(float left, float right, float bottom, float top)
+		static Eigen::Matrix<float, 4, 4, Eigen::ColMajor> Ortho(float left, float right, float bottom, float top)
 		{
-			auto compareOrtho = glm::orthoLH_ZO(left, right, bottom, top, 1.0f, 0.0f);
-			/*Eigen::Matrix<float, 4, 4, Eigen::RowMajor> result = Eigen::Matrix4f::Identity();
+			return Ortho(left, right, bottom, top, 0.0f, 1.0f);
+		}
+
+		static Eigen::Matrix<float, 4, 4, Eigen::ColMajor> Ortho(float left, float right, float bottom, float top, float zNear, float zFar)
+		{
+			auto compareOrtho = glm::orthoRH_ZO(left, right, bottom, top, zNear, zFar);
+			Eigen::Matrix<float, 4, 4, Eigen::RowMajor> result = Eigen::Matrix4f::Identity();
 
 			result(0, 0) = 2.0f / (right - left);
 			result(1, 1) = 2.0f / (top - bottom);
-			result(2, 2) = 1.0f;
+			result(2, 2) = 1.0f / (zFar - zNear);
 
 			result(3, 0) = -(right + left) / (right - left);
 			result(3, 1) = -(top + bottom) / (top - bottom);
-			result(3, 2) = 0.0f;*/
-			Eigen::Matrix<float, 4, 4, Eigen::RowMajor> result;
-
-			for (size_t i = 0; i < 4; ++i)
-				for (size_t j = 0; j < 4; ++j)
-					result(i, j) = compareOrtho[i][j];
+			result(3, 2) = -zNear / (zFar - zNear);
 
 			return result;
 		}
