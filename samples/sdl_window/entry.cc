@@ -303,14 +303,14 @@ int program_2(int argc, char** argv)
     float fontSize = 36.0f;
 
     Eigen::Vector2f padding = { 2.0f, 3.0f };
-    Eigen::Vector2f startPos = { 2.0f, 3.0f };
+    Eigen::Vector2f startPos = { padding(0), static_cast<float>(lupinWindow.GetHeight()) - fontSize - padding(1)};
     for (auto it = text.begin(); it != text.end(); it++)
     {
         uint32_t code = *it;
         if (code == 10)
         {
             startPos(0) = padding(0);
-            startPos(1) += fontSize;
+            startPos(1) -= fontSize;
         }
         else
         {

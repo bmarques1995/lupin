@@ -54,7 +54,8 @@ PSInput vs_main(VSInput input)
     };
 
     float2 corner = corners[input.vertexID];
-
+    //corner.y *= -1.0f;
+    
     float2 position = lerp(
         glyph.planeMin,
         glyph.planeMax,
