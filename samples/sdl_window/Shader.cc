@@ -26,7 +26,8 @@ Lupin::Shader::Shader(ID3D11Device* device, std::initializer_list<D3D11_INPUT_EL
 		hr = device->CreateGeometryShader(m_GeometryBlob->GetBufferPointer(), m_GeometryBlob->GetBufferSize(), nullptr, m_GeometryShader.GetAddressOf());
 	}
 
-	hr = device->CreateInputLayout(ied.data(), ied.size(), m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), m_InputLayout.GetAddressOf());
+	if(ied.size() > 0)
+		hr = device->CreateInputLayout(ied.data(), ied.size(), m_VertexBlob->GetBufferPointer(), m_VertexBlob->GetBufferSize(), m_InputLayout.GetAddressOf());
 
 	if (FAILED(hr))
 	{
@@ -115,7 +116,8 @@ void Lupin::Shader::PushSampler(ID3D11DeviceContext* deviceContext, ID3D11Sample
 
 void Lupin::Shader::Bind(ID3D11DeviceContext* deviceContext)
 {
-	deviceContext->IASetInputLayout(m_InputLayout.Get());
+	if(m_InputLayout)
+		deviceContext->IASetInputLayout(m_InputLayout.Get());
 	deviceContext->IASetPrimitiveTopology(m_Topology);
 	deviceContext->RSSetState(m_RasterizerState.Get());
 	deviceContext->OMSetBlendState(m_BlendState.Get(), nullptr, 0xFFFFFFFF);
