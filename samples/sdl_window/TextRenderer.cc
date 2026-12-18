@@ -63,7 +63,8 @@ uint32_t Lupin::TextRenderer::PushTextToSBuffer(std::vector<Lupin::GlyphInstance
     Eigen::Vector2f startPos = { padding(0), static_cast<float>(m_ScreenHeight) - m_FontSize - padding(1) };
     for (auto it = text.begin(); it != text.end(); it++)
     {
-        uint32_t code = *it;
+
+        uint32_t code = GetCodeFromMultiChar(&it, text.end());
         if (code == 10)
         {
             startPos(0) = padding(0);
@@ -124,4 +125,49 @@ void Lupin::TextRenderer::ReadArtery(artery_font::StdArteryFont<float>*arfont, s
     }
 
     OutputDebugStringA("Font loaded successfully\n");
+}
+
+//000 1110 0001
+uint32_t Lupin::TextRenderer::GetCodeFromMultiChar(std::u8string_view::const_iterator* element, std::u8string_view::const_iterator end)
+{
+    uint32_t code = **element;
+    if (code >= 128)
+    {
+        constexpr uint32_t step = 6;
+        uint32_t offset = 6;
+        uint32_t firstMod = 5;
+        //2 bytes
+        if (code >= 0xc0 && code < 0xe0)
+        {
+            offset = 6;
+            firstMod = 5;
+        }
+        //3 bytes
+        if (code >= 0xe0 && code < 0xf0)
+        {
+            offset = 12;
+            firstMod = 4;
+        }
+        //4 bytes
+        if (code >= 0xf0)
+        {
+            offset = 18;
+            firstMod = 3;
+        }
+
+        code %= (1 << firstMod);
+        code <<= offset;
+
+        while (offset > 0)
+        {
+            if((*element + 1) != end)
+                (*element)++;
+            uint32_t nextCode = **element;
+            nextCode %= (1 << step);
+            offset -= step;
+            code += nextCode << offset;
+            
+        }
+    }
+    return code;
 }

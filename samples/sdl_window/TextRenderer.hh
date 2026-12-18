@@ -33,7 +33,8 @@ namespace Lupin
 	private:
 
 		void ReadArtery(artery_font::StdArteryFont<float>* arfont, std::string_view font_name);
-	
+		uint32_t GetCodeFromMultiChar(std::u8string_view::const_iterator* element, std::u8string_view::const_iterator end);
+
 		float m_FontSize;
 		std::unordered_map<uint32_t, Lupin::Glyph> m_Glyphs;
 		uint32_t m_TextureWidth;

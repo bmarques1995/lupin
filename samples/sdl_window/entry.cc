@@ -100,7 +100,7 @@ int program_2(int argc, char** argv)
     Lupin::StructuredBuffer sBuffer(device, nullptr, 10000, sizeof(Lupin::GlyphInstance));
 
     
-    std::u8string text = u8"I'm drawing text\nin D3D11";
+    std::u8string text = u8"I'm drawing text\nin D3D11\nwith these samples: 'á' and '埪'";
     std::vector<Lupin::GlyphInstance> glyphStructuredBuffer;
 
     textRenderer.SetFontSize(36.0f);
